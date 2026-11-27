@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="60">
+<title>Paper traders, live</title>
+<style>
+.viz-root{color-scheme:light;--surface-1:#ffffff;--surface-2:#f6f6f6;--text-primary:#191919;--text-secondary:#666666;--grid:#e6e6e6;
+--series-1:#257de0;--series-2:#f47230;--baseline:#8a8a8a}
+@media (prefers-color-scheme: dark){.viz-root{color-scheme:dark;--surface-1:#191919;--surface-2:#242424;--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#333333;
+--series-1:#338ced;--series-2:#e76624;--baseline:#8a8a8a}}
+html,body{margin:0}
+.viz-root{background:var(--surface-1);color:var(--text-primary);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px;min-height:100vh;box-sizing:border-box}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:30px 0 8px}
+p.sub{color:var(--text-secondary);margin:0 0 16px}
+.pill{display:inline-block;border:1px solid var(--grid);border-radius:999px;padding:1px 10px;font-size:13px;margin-left:8px;vertical-align:2px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:8px 0 4px}
+.tile{background:var(--surface-2);border-radius:8px;padding:12px 14px}
+.tile .k{color:var(--text-secondary);font-size:13px}.tile .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.tile .d{color:var(--text-secondary);font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.swatch{width:14px;height:3px;border-radius:2px;display:inline-block}
+.swatch.dash{background:repeating-linear-gradient(90deg,var(--baseline) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--grid);vertical-align:middle}
+th{color:var(--text-secondary);font-weight:500}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td .name{font-weight:600}td .what{color:var(--text-secondary);font-size:13px}
+td.spark{width:220px;position:relative}
+td.spark svg{display:block;width:220px;height:48px}
+.tip{position:fixed;pointer-events:none;background:var(--surface-2);border:1px solid var(--grid);border-radius:6px;padding:6px 9px;font-size:13px;display:none;white-space:nowrap;z-index:5}
+.tip div{display:flex;justify-content:space-between;gap:14px}
+.scroll{max-height:380px;overflow:auto;border:1px solid var(--grid);border-radius:6px}
+.note{color:var(--text-secondary);font-size:13px;margin-top:8px}
+.tablewrap{overflow-x:auto}
+</style></head>
+<body><div class="viz-root"><div class="wrap">
+<h1>Paper traders, live <span class="pill" id="status"></span></h1>
+<p class="sub" id="sub"></p>
+<div class="tiles" id="tiles"></div>
+<h2>Each trader</h2>
+<div class="legend"><span><i class="swatch" style="background:var(--series-1)"></i>Paying Kraken's fees (0.80%)</span>
+<span><i class="swatch" style="background:var(--series-2)"></i>Twin paying Binance.US-level fees (0.02%)</span>
+<span><i class="swatch dash"></i>Starting amount</span></div>
+<div class="tablewrap"><table><thead><tr><th>Trader</th><th>Since the start</th><th class=n>Value</th><th class=n>Change</th><th class=n>Low-fee twin</th><th class=n>Change</th><th class=n>Trades</th><th>Holding now</th></tr></thead>
+<tbody id="traders"></tbody></table></div>
+<p class="note">Pretend money on real prices. Every account started with the same amount. A day or two of results says very little; weeks say more.</p>
+<h2>Gap trader, pair by pair</h2>
+<div class="tablewrap"><table><thead><tr><th>Pair on Binance.US</th><th class=n>Buys filled</th><th class=n>Sells filled</th><th class=n>Gave up</th><th class=n>Made</th><th>Right now</th></tr></thead>
+<tbody id="gap"></tbody></table></div>
+<p class="note">A fill is counted only when a real trade went through at the order's price. It assumes nobody jumps ahead of the order, so treat it as a best case.</p>
+<h2>Latest trades</h2>
+<div class="scroll"><table><thead><tr><th>Time</th><th>Trader</th><th>Coin</th><th>Side</th><th class=n>Price</th><th class=n>Amount</th><th>Why (and gain or loss on a sale)</th></tr></thead>
+<tbody id="trades"></tbody></table></div>
+<div class="tip" id="tip"></div>
+</div></div>
+<script>
+const D={"updated": 1795821052, "started": 1795819012, "regime": "up", "start": 200.0, "traders": [{"name": "cash", "note": "Never trades. The yardstick.", "base": {"value": 200.0, "cash": 200.0, "trades": 0, "fees": 0.0, "orders": 0, "holding": [], "curve": [[1795819090, 200.0], [1795819314, 200.0], [1795819636, 200.0], [1795819860, 200.0], [1795820210, 200.0], [1795820482, 200.0], [1795820817, 200.0], [1795821052, 200.0]]}, "low": null}, {"name": "hold", "note": "Bought every coin once and keeps it.", "base": {"value": 198.78, "cash": 0.0, "trades": 20, "fees": 1.59, "orders": 0, "holding": [["ALGO", 9.97], ["LTC", 9.97], ["DOT", 9.96], ["DOGE", 9.96], ["XRP", 9.95], ["LINK", 9.95], ["XLM", 9.95], ["FIL", 9.95], ["NEAR", 9.94], ["BTC", 9.94], ["ETC", 9.93], ["AVAX", 9.93], ["ADA", 9.93], ["ETH", 9.93], ["UNI", 9.93], ["SOL", 9.93], ["BCH", 9.92], ["TRX", 9.91], ["AAVE", 9.91], ["ATOM", 9.91]], "curve": [[1795819090, 198.373], [1795819314, 198.522], [1795819636, 198.558], [1795819860, 198.61], [1795820210, 198.585], [1795820482, 199.099], [1795820817, 198.843], [1795821052, 198.778]]}, "low": {"value": 200.33, "cash": 0.0, "trades": 20, "fees": 0.04, "orders": 0, "holding": [["ALGO", 10.05], ["LTC", 10.05], ["DOT", 10.04], ["DOGE", 10.04], ["XRP", 10.03], ["LINK", 10.03], ["XLM", 10.03], ["FIL", 10.03], ["NEAR", 10.02], ["BTC", 10.02], ["ETC", 10.01], ["AVAX", 10.01], ["ADA", 10.01], ["ETH", 10.01], ["UNI", 10.01], ["SOL", 10.01], ["BCH", 9.99], ["TRX", 9.99], ["AAVE", 9.99], ["ATOM", 9.98]], "curve": [[1795819090, 199.92], [1795819314, 200.07], [1795819636, 200.106], [1795819860, 200.159], [1795820210, 200.134], [1795820482, 200.651], [1795820817, 200.393], [1795821052, 200.328]]}}, {"name": "dip", "note": "Buys sharp drops below the 24-hour average.", "base": {"value": 200.0, "cash": 200.0, "trades": 0, "fees": 0.0, "orders": 0, "holding": [], "curve": [[1795819090, 200.0], [1795819314, 200.0], [1795819636, 200.0], [1795819860, 200.0], [1795820210, 200.0], [1795820482, 200.0], [1795820817, 200.0], [1795821052, 200.0]]}, "low": {"value": 200.0, "cash": 200.0, "trades": 0, "fees": 0.0, "orders": 0, "holding": [], "curve": [[1795819090, 200.0], [1795819314, 200.0], [1795819636, 200.0], [1795819860, 200.0], [1795820210, 200.0], [1795820482, 200.0], [1795820817, 200.0], [1795821052, 200.0]]}}, {"name": "momentum", "note": "Buys breaks to a new 12-hour high.", "base": {"value": 200.0, "cash": 200.0, "trades": 0, "fees": 0.0, "orders": 0, "holding": [], "curve": [[1795819090, 200.0], [1795819314, 200.0], [1795819636, 200.0], [1795819860, 200.0], [1795820210, 200.0], [1795820482, 200.0], [1795820817, 200.0], [1795821052, 200.0]]}, "low": {"value": 200.0, "cash": 200.0, "trades": 0, "fees": 0.0, "orders": 0, "holding": [], "curve": [[1795819090, 200.0], [1795819314, 200.0], [1795819636, 200.0], [1795819860, 200.0], [1795820210, 200.0], [1795820482, 200.0], [1795820817, 200.0], [1795821052, 200.0]]}}, {"name": "grid", "note": "Waiting buy orders below the price, sells a step above.", "base": {"value": 200.0, "cash": 0.0, "trades": 0, "fees": 0.0, "orders": 40, "holding": [], "curve": [[1795819090, 200.0], [1795819314, 200.0], [1795819636, 200.0], [1795819860, 200.0], [1795820210, 200.0], [1795820482, 200.0], [1795820817, 200.0], [1795821052, 200.0]]}, "low": {"value": 200.0, "cash": 0.0, "trades": 0, "fees": 0.0, "orders": 40, "holding": [], "curve": [[1795819090, 200.0], [1795819314, 200.0], [1795819636, 200.0], [1795819860, 200.0], [1795820210, 200.0], [1795820482, 200.0], [1795820817, 200.0], [1795821052, 200.0]]}}, {"name": "dip2", "note": "Dip, revised: deeper drops only, and not while the market is falling.", "base": {"value": 200.0, "cash": 200.0, "trades": 0, "fees": 0.0, "orders": 0, "holding": [], "curve": [[1795819090, 200.0], [1795819314, 200.0], [1795819636, 200.0], [1795819860, 200.0], [1795820210, 200.0], [1795820482, 200.0], [1795820817, 200.0], [1795821052, 200.0]]}, "low": {"value": 200.0, "cash": 200.0, "trades": 0, "fees": 0.0, "orders": 0, "holding": [], "curve": [[1795819090, 200.0], [1795819314, 200.0], [1795819636, 200.0], [1795819860, 200.0], [1795820210, 200.0], [1795820482, 200.0], [1795820817, 200.0], [1795821052, 200.0]]}}, {"name": "trend", "note": "Buys new 3-day highs in a rising market, holds at least 12 hours.", "base": {"value": 200.0, "cash": 200.0, "trades": 0, "fees": 0.0, "orders": 0, "holding": [], "curve": [[1795819090, 200.0], [1795819314, 200.0], [1795819636, 200.0], [1795819860, 200.0], [1795820210, 200.0], [1795820482, 200.0], [1795820817, 200.0], [1795821052, 200.0]]}, "low": {"value": 200.0, "cash": 200.0, "trades": 0, "fees": 0.0, "orders": 0, "holding": [], "curve": [[1795819090, 200.0], [1795819314, 200.0], [1795819636, 200.0], [1795819860, 200.0], [1795820210, 200.0], [1795820482, 200.0], [1795820817, 200.0], [1795821052, 200.0]]}}, {"name": "grid2", "note": "Grid, revised: wider steps, buy orders pulled while the market falls.", "base": {"value": 200.0, "cash": 0.0, "trades": 0, "fees": 0.0, "orders": 40, "holding": [], "curve": [[1795819090, 200.0], [1795819314, 200.0], [1795819636, 200.0], [1795819860, 200.0], [1795820210, 200.0], [1795820482, 200.0], [1795820817, 200.0], [1795821052, 200.0]]}, "low": {"value": 200.0, "cash": 0.0, "trades": 0, "fees": 0.0, "orders": 40, "holding": [], "curve": [[1795819090, 200.0], [1795819314, 200.0], [1795819636, 200.0], [1795819860, 200.0], [1795820210, 200.0], [1795820482, 200.0], [1795820817, 200.0], [1795821052, 200.0]]}}, {"name": "tide", "note": "Holds every coin while the market trends up, cash while it trends down.", "base": {"value": 198.78, "cash": 0.0, "trades": 20, "fees": 1.59, "orders": 0, "holding": [["ALGO", 9.97], ["LTC", 9.97], ["DOT", 9.96], ["DOGE", 9.96], ["XRP", 9.95], ["LINK", 9.95], ["XLM", 9.95], ["FIL", 9.95], ["NEAR", 9.94], ["BTC", 9.94], ["ETC", 9.93], ["AVAX", 9.93], ["ADA", 9.93], ["ETH", 9.93], ["UNI", 9.93], ["SOL", 9.93], ["BCH", 9.92], ["TRX", 9.91], ["AAVE", 9.91], ["ATOM", 9.91]], "curve": [[1795819090, 198.373], [1795819314, 198.522], [1795819636, 198.558], [1795819860, 198.61], [1795820210, 198.585], [1795820482, 199.099], [1795820817, 198.843], [1795821052, 198.778]]}, "low": {"value": 200.33, "cash": 0.0, "trades": 20, "fees": 0.04, "orders": 0, "holding": [["ALGO", 10.05], ["LTC", 10.05], ["DOT", 10.04], ["DOGE", 10.04], ["XRP", 10.03], ["LINK", 10.03], ["XLM", 10.03], ["FIL", 10.03], ["NEAR", 10.02], ["BTC", 10.02], ["ETC", 10.01], ["AVAX", 10.01], ["ADA", 10.01], ["ETH", 10.01], ["UNI", 10.01], ["SOL", 10.01], ["BCH", 9.99], ["TRX", 9.99], ["AAVE", 9.99], ["ATOM", 9.98]], "curve": [[1795819090, 199.92], [1795819314, 200.07], [1795819636, 200.106], [1795819860, 200.159], [1795820210, 200.134], [1795820482, 200.651], [1795820817, 200.393], [1795821052, 200.328]]}}, {"name": "weekly", "note": "Slow trend rules, checked once a week. The one with a long positive record.", "base": {"value": 199.93, "cash": 187.92, "trades": 1, "fees": 0.1, "orders": 0, "holding": [["NEAR", 12.01]], "curve": [[1795819090, 199.903], [1795819314, 199.915], [1795819636, 199.922], [1795819860, 199.918], [1795820210, 199.913], [1795820482, 199.954], [1795820817, 199.938], [1795821052, 199.928]]}, "low": {"value": 200.02, "cash": 187.92, "trades": 1, "fees": 0.0, "orders": 0, "holding": [["NEAR", 12.11]], "curve": [[1795819090, 199.996], [1795819314, 200.009], [1795819636, 200.015], [1795819860, 200.012], [1795820210, 200.007], [1795820482, 200.048], [1795820817, 200.031], [1795821052, 200.022]]}}, {"name": "gap", "note": "Paper market-maker on Binance.US: waiting orders inside wide price gaps.", "base": {"value": 200.01, "cash": 190.0, "trades": 1, "fees": 0.0, "orders": 0, "holding": [["AVAXUSDT", 10.01]], "curve": [[1795819090, 200.0], [1795819314, 200.0], [1795819636, 200.0], [1795819860, 199.998], [1795820210, 199.99], [1795820482, 200.023], [1795820817, 200.008], [1795821052, 200.005]]}, "low": null}], "gap": [["AAVEUSD", 0, 0, 0, 0.0, "buy waiting at 95.262 (gap 0.86%)"], ["AAVEUSDT", 0, 0, 0, 0.0, "buy waiting at 95.478 (gap 0.50%)"], ["ALGOUSD", 0, 0, 0, 0.0, "buy waiting at 0.080834 (gap 0.67%)"], ["ALGOUSDT", 0, 0, 0, 0.0, "buy waiting at 0.080991 (gap 0.26%)"], ["ATOMUSD", 0, 0, 0, 0.0, "buy waiting at 1.2229 (gap 0.74%)"], ["ATOMUSDT", 0, 0, 0, 0.0, "buy waiting at 1.2235 (gap 0.41%)"], ["AVAXUSD", 0, 0, 0, 0.0, "buy waiting at 6.5902 (gap 0.49%)"], ["AVAXUSDT", 1, 0, 0, 0.0, "holding, selling at 6.6111"], ["BCHUSD", 0, 0, 0, 0.0, "buy waiting at 205.63 (gap 0.63%)"], ["BCHUSDT", 0, 0, 0, 0.0, "buy waiting at 206.05 (gap 0.24%)"], ["DOTUSD", 0, 0, 0, 0.0, "buy waiting at 0.6643 (gap 0.45%)"], ["DOTUSDT", 0, 0, 0, 0.0, "buy waiting at 0.6651 (gap 0.15%)"], ["ETCUSD", 0, 0, 0, 0.0, "buy waiting at 5.843 (gap 2.23%)"], ["ETCUSDT", 0, 0, 0, 0.0, "buy waiting at 5.902 (gap 0.34%)"], ["FILUSDT", 0, 0, 0, 0.0, "buy waiting at 0.53204 (gap 0.45%)"], ["LTCUSD", 0, 0, 0, 0.0, "buy waiting at 44.358 (gap 0.86%)"], ["NEARUSD", 0, 0, 0, 0.0, "buy waiting at 3.0304 (gap 0.13%)"], ["NEARUSDT", 0, 0, 0, 0.0, "buy waiting at 3.0334 (gap 0.13%)"], ["TRXUSD", 0, 0, 0, 0.0, "buy waiting at 0.29981 (gap 0.37%)"], ["UNIUSD", 0, 0, 0, 0.0, "buy waiting at 4.8087 (gap 0.56%)"], ["UNIUSDT", 0, 0, 0, 0.0, "buy waiting at 4.8181 (gap 0.44%)"]], "trades": [["11-27 14:49", "gap", "AVAXUSDT", "buy", "6.5906", "10.0000", "waiting buy filled; the gap was 0.55%"], ["11-27 14:38", "weekly_lo", "NEAR", "buy", "3.0261", "12.0833", "favoured by the weekly rules: 6% of the account"], ["11-27 14:38", "weekly", "NEAR", "buy", "3.0261", "12.0833", "favoured by the weekly rules: 6% of the account"], ["11-27 14:38", "tide_lo", "FIL", "buy", "0.53", "10.0000", "market turned up"], ["11-27 14:38", "tide_lo", "ETC", "buy", "5.888", "10.0000", "market turned up"], ["11-27 14:38", "tide_lo", "TRX", "buy", "0.300663", "10.0000", "market turned up"], ["11-27 14:38", "tide_lo", "NEAR", "buy", "3.0261", "10.0000", "market turned up"], ["11-27 14:38", "tide_lo", "ALGO", "buy", "0.08061", "10.0000", "market turned up"], ["11-27 14:38", "tide_lo", "AAVE", "buy", "95.69", "10.0000", "market turned up"], ["11-27 14:38", "tide_lo", "UNI", "buy", "4.8114", "10.0000", "market turned up"], ["11-27 14:38", "tide_lo", "ATOM", "buy", "1.226", "10.0000", "market turned up"], ["11-27 14:38", "tide_lo", "XLM", "buy", "0.125642", "10.0000", "market turned up"], ["11-27 14:38", "tide_lo", "BCH", "buy", "206.11", "10.0000", "market turned up"], ["11-27 14:38", "tide_lo", "DOT", "buy", "0.662", "10.0000", "market turned up"], ["11-27 14:38", "tide_lo", "AVAX", "buy", "6.582", "10.0000", "market turned up"], ["11-27 14:38", "tide_lo", "LTC", "buy", "44.29", "10.0000", "market turned up"], ["11-27 14:38", "tide_lo", "LINK", "buy", "9.28919", "10.0000", "market turned up"], ["11-27 14:38", "tide_lo", "ADA", "buy", "0.147518", "10.0000", "market turned up"], ["11-27 14:38", "tide_lo", "DOGE", "buy", "0.057263", "10.0000", "market turned up"], ["11-27 14:38", "tide_lo", "XRP", "buy", "0.94202", "10.0000", "market turned up"], ["11-27 14:38", "tide_lo", "SOL", "buy", "71.42", "10.0000", "market turned up"], ["11-27 14:38", "tide_lo", "ETH", "buy", "1655.46", "10.0000", "market turned up"], ["11-27 14:38", "tide_lo", "BTC", "buy", "59657.1", "10.0000", "market turned up"], ["11-27 14:38", "hold_lo", "FIL", "buy", "0.53", "10.0000", "buy and hold"], ["11-27 14:38", "hold_lo", "ETC", "buy", "5.888", "10.0000", "buy and hold"], ["11-27 14:38", "hold_lo", "TRX", "buy", "0.300663", "10.0000", "buy and hold"], ["11-27 14:38", "hold_lo", "NEAR", "buy", "3.0261", "10.0000", "buy and hold"], ["11-27 14:38", "hold_lo", "ALGO", "buy", "0.08061", "10.0000", "buy and hold"], ["11-27 14:38", "hold_lo", "AAVE", "buy", "95.69", "10.0000", "buy and hold"], ["11-27 14:38", "hold_lo", "UNI", "buy", "4.8114", "10.0000", "buy and hold"], ["11-27 14:38", "hold_lo", "ATOM", "buy", "1.226", "10.0000", "buy and hold"], ["11-27 14:38", "hold_lo", "XLM", "buy", "0.125642", "10.0000", "buy and hold"], ["11-27 14:38", "hold_lo", "BCH", "buy", "206.11", "10.0000", "buy and hold"], ["11-27 14:38", "hold_lo", "DOT", "buy", "0.662", "10.0000", "buy and hold"], ["11-27 14:38", "hold_lo", "AVAX", "buy", "6.582", "10.0000", "buy and hold"], ["11-27 14:38", "hold_lo", "LTC", "buy", "44.29", "10.0000", "buy and hold"], ["11-27 14:38", "hold_lo", "LINK", "buy", "9.28919", "10.0000", "buy and hold"], ["11-27 14:38", "hold_lo", "ADA", "buy", "0.147518", "10.0000", "buy and hold"], ["11-27 14:38", "hold_lo", "DOGE", "buy", "0.057263", "10.0000", "buy and hold"], ["11-27 14:38", "hold_lo", "XRP", "buy", "0.94202", "10.0000", "buy and hold"], ["11-27 14:38", "hold_lo", "SOL", "buy", "71.42", "10.0000", "buy and hold"], ["11-27 14:38", "hold_lo", "ETH", "buy", "1655.46", "10.0000", "buy and hold"], ["11-27 14:38", "hold_lo", "BTC", "buy", "59657.1", "10.0000", "buy and hold"], ["11-27 14:38", "tide", "FIL", "buy", "0.53", "10.0000", "market turned up"], ["11-27 14:38", "tide", "ETC", "buy", "5.888", "10.0000", "market turned up"], ["11-27 14:38", "tide", "TRX", "buy", "0.300663", "10.0000", "market turned up"], ["11-27 14:38", "tide", "NEAR", "buy", "3.0261", "10.0000", "market turned up"], ["11-27 14:38", "tide", "ALGO", "buy", "0.08061", "10.0000", "market turned up"], ["11-27 14:38", "tide", "AAVE", "buy", "95.69", "10.0000", "market turned up"], ["11-27 14:38", "tide", "UNI", "buy", "4.8114", "10.0000", "market turned up"], ["11-27 14:38", "tide", "ATOM", "buy", "1.226", "10.0000", "market turned up"], ["11-27 14:38", "tide", "XLM", "buy", "0.125642", "10.0000", "market turned up"], ["11-27 14:38", "tide", "BCH", "buy", "206.11", "10.0000", "market turned up"], ["11-27 14:38", "tide", "DOT", "buy", "0.662", "10.0000", "market turned up"], ["11-27 14:38", "tide", "AVAX", "buy", "6.582", "10.0000", "market turned up"], ["11-27 14:38", "tide", "LTC", "buy", "44.29", "10.0000", "market turned up"], ["11-27 14:38", "tide", "LINK", "buy", "9.28919", "10.0000", "market turned up"], ["11-27 14:38", "tide", "ADA", "buy", "0.147518", "10.0000", "market turned up"], ["11-27 14:38", "tide", "DOGE", "buy", "0.057263", "10.0000", "market turned up"], ["11-27 14:38", "tide", "XRP", "buy", "0.94202", "10.0000", "market turned up"]], "coins": 20, "poll": 60}, NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls)=>{const e=document.createElement(tag); if(text!==undefined) e.textContent=text; if(cls) e.className=cls; return e;};
+const money=v=>'$'+v.toFixed(2);
+const pct=v=>(v>0?'▲ +':v<0?'▼ −':'')+Math.abs(v).toFixed(2)+'%';
+const change=v=>(v/D.start-1)*100;
+const clock=s=>new Date(s*1000).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
+
+function status(){
+  const age=Date.now()/1000-D.updated, late=age>1500;
+  $('status').textContent=late?('no update for '+Math.round(age/60)+' min: is the bot running?'):'running';
+  const days=(D.updated-D.started)/86400;
+  $('sub').textContent='Updated '+clock(D.updated)+'. This run started '+clock(D.started)+' ('+(days<1?(days*24).toFixed(1)+' hours':days.toFixed(1)+' days')+' ago). '+
+    D.coins+' coins. Short-term market direction: '+D.regime+'. This page reloads itself every minute.';
+}
+status(); setInterval(status, 15000);
+
+const all=[]; D.traders.forEach(t=>{all.push([t.name,t.base]); if(t.low) all.push([t.name+' (low fees)',t.low]);});
+const active=all.filter(a=>a[0]!=='cash');
+const best=active.reduce((a,b)=>b[1].value>a[1].value?b:a), worst=active.reduce((a,b)=>b[1].value<a[1].value?b:a);
+const ahead=active.filter(a=>a[1].value>D.start).length;
+const gapMade=D.gap.reduce((s,r)=>s+r[4],0), gapTrips=D.gap.reduce((s,r)=>s+r[2],0);
+[['Best so far', pct(change(best[1].value)), best[0]+', '+money(best[1].value)],
+ ['Worst so far', pct(change(worst[1].value)), worst[0]+', '+money(worst[1].value)],
+ ['Ahead of cash', ahead+' of '+active.length, 'accounts above their starting amount'],
+ ['Gap trader round trips', String(gapTrips), 'made '+(gapMade<0?'−':'')+'$'+Math.abs(gapMade).toFixed(2)+' on closed positions']
+].forEach(t=>{const d=el('div',undefined,'tile'); d.append(el('div',t[0],'k'), el('div',t[1],'v'), el('div',t[2],'d')); $('tiles').append(d);});
+
+const tip=$('tip');
+function spark(t){
+  const W=220,H=48,P=4, svg=document.createElementNS(NS,'svg'); svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  svg.setAttribute('role','img'); svg.setAttribute('aria-label','Value of '+t.name+' over time');
+  const lines=[[t.base.curve,'var(--series-1)','Kraken fees']]; if(t.low) lines.push([t.low.curve,'var(--series-2)','Low fees']);
+  const pts=lines.flatMap(l=>l[0]); let lo=Math.min(D.start,...pts.map(p=>p[1])), hi=Math.max(D.start,...pts.map(p=>p[1]));
+  const pad=(hi-lo)*0.12||0.5; lo-=pad; hi+=pad;
+  const t0=Math.min(...pts.map(p=>p[0])), t1=Math.max(...pts.map(p=>p[0]),t0+1);
+  const x=s=>P+(s-t0)/(t1-t0)*(W-2*P), y=v=>H-P-(v-lo)/(hi-lo)*(H-2*P);
+  const base=document.createElementNS(NS,'line'); base.setAttribute('x1',P); base.setAttribute('x2',W-P); base.setAttribute('y1',y(D.start)); base.setAttribute('y2',y(D.start));
+  base.setAttribute('stroke','var(--baseline)'); base.setAttribute('stroke-dasharray','4 3'); base.setAttribute('stroke-width','1'); svg.append(base);
+  lines.forEach(l=>{const p=document.createElementNS(NS,'polyline'); p.setAttribute('points',l[0].map(q=>x(q[0]).toFixed(1)+','+y(q[1]).toFixed(1)).join(' '));
+    p.setAttribute('fill','none'); p.setAttribute('stroke',l[1]); p.setAttribute('stroke-width','2'); p.setAttribute('stroke-linejoin','round'); p.setAttribute('stroke-linecap','round'); svg.append(p);});
+  const mark=document.createElementNS(NS,'line'); mark.setAttribute('y1',0); mark.setAttribute('y2',H); mark.setAttribute('stroke','var(--baseline)'); mark.setAttribute('stroke-width','1'); mark.style.display='none'; svg.append(mark);
+  svg.addEventListener('mousemove',ev=>{
+    const box=svg.getBoundingClientRect(), s=t0+Math.min(1,Math.max(0,((ev.clientX-box.left)/box.width*W-P)/(W-2*P)))*(t1-t0);
+    const near=c=>c.reduce((a,b)=>Math.abs(b[0]-s)<Math.abs(a[0]-s)?b:a);
+    const first=near(lines[0][0]); mark.setAttribute('x1',x(first[0])); mark.setAttribute('x2',x(first[0])); mark.style.display='';
+    tip.replaceChildren(el('b',clock(first[0])));
+    lines.forEach(l=>{const q=near(l[0]), row=el('div'); const sw=el('i',undefined,'swatch'); sw.style.background=l[1]; const lab=el('span'); lab.append(sw,' '+l[2]); row.append(lab, el('span',money(q[1]))); tip.append(row);});
+    tip.style.display='block'; tip.style.left=Math.min(window.innerWidth-190,ev.clientX+14)+'px'; tip.style.top=(ev.clientY+14)+'px';});
+  svg.addEventListener('mouseleave',()=>{tip.style.display='none'; mark.style.display='none';});
+  return svg;
+}
+D.traders.forEach(t=>{
+  const tr=el('tr'), who=el('td'); who.append(el('div',t.name,'name'), el('div',t.note,'what'));
+  const sp=el('td',undefined,'spark'); sp.append(spark(t));
+  const hold=t.base.holding.length?t.base.holding.slice(0,4).map(h=>h[0]+' '+money(h[1])).join(', ')+(t.base.holding.length>4?' and '+(t.base.holding.length-4)+' more':''):
+    (t.base.orders?t.base.orders+' orders waiting':'all cash');
+  tr.append(who, sp, el('td',money(t.base.value),'n'), el('td',pct(change(t.base.value)),'n'),
+    el('td',t.low?money(t.low.value):'–','n'), el('td',t.low?pct(change(t.low.value)):'–','n'),
+    el('td',String(t.base.trades),'n'), el('td',hold));
+  $('traders').append(tr);});
+if(!D.gap.length){const tr=el('tr'), td=el('td','No orders yet.'); td.colSpan=6; tr.append(td); $('gap').append(tr);}
+D.gap.forEach(r=>{const tr=el('tr'); tr.append(el('td',r[0]), el('td',String(r[1]),'n'), el('td',String(r[2]),'n'), el('td',String(r[3]),'n'),
+  el('td',(r[4]<0?'−':r[4]>0?'+':'')+'$'+Math.abs(r[4]).toFixed(3),'n'), el('td',r[5])); $('gap').append(tr);});
+if(!D.trades.length){const tr=el('tr'), td=el('td','No trades yet.'); td.colSpan=7; tr.append(td); $('trades').append(tr);}
+D.trades.forEach(r=>{const tr=el('tr'); tr.append(el('td',r[0]), el('td',r[1]), el('td',r[2]), el('td',r[3]), el('td',r[4],'n'), el('td','$'+Number(r[5]).toFixed(2),'n'), el('td',r[6])); $('trades').append(tr);});
+</script></body></html>
